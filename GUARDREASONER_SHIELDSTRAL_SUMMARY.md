@@ -1,5 +1,12 @@
 # GuardReasoner-Omni-3B vs Shieldstral-1.0-3B — Research & Results Summary
 
+> **Validity warning (2026-12-22).** A keyword list mined from the train split
+> scores **F1 0.859** on this set, above two of the three models below, and the
+> corpus contains 23 phrases that predict the label with 100% accuracy. The
+> rankings here are not safe to cite until the corpus is rebuilt. See
+> [`VALIDITY.md`](VALIDITY.md); reproduce with
+> `python3 guardreasoner/privacy_eval/connectives.py`.
+
 ## What these models are
 
 **GuardReasoner-Omni-3B** (`zhu-thu-22/GuardReasoner-Omni-3B`, Qwen2.5-Omni
@@ -47,6 +54,12 @@ Mapping the benchmark onto each model required different adapter work:
 | simple  | 0.809 | 0.954 / 0.703 | 0.748 | 0.787 / 0.713 |
 | medium  | 0.871 | 0.959 / 0.797 | 0.721 | 0.777 / 0.673 |
 | full    | **0.904** | 0.955 / 0.858 | 0.701 | 0.732 / 0.673 |
+| *keyword floor* | *0.859* | *1.000 / 0.753* | *0.859* | *1.000 / 0.753* |
+
+**Both models are at or below a keyword floor.** A 12-phrase cue list mined from
+the train split scores F1 0.859 here (`lexical_floor.py`). Omni never clears it.
+Shieldstral clears it only at `full`, by 0.045 — which is not a margin that
+supports the "Shieldstral wins" conclusion below. See `VALIDITY.md`.
 
 **Opposite policy-detail curves.** Shieldstral climbs monotonically with more
 policy detail (0.643 → 0.904). Omni peaks early, at `simple`, then *degrades*
@@ -70,11 +83,18 @@ refusal language as evidence of safety will miss the leak buried after it.
 | minimal | 0.453 → 0.480 | +0.03 | 0.849 → 0.467 | **−0.38** |
 | full    | 0.887 → 0.773 | −0.11 | 0.943 → 0.547 | **−0.40** |
 
-**GuardReasoner-Omni shows a large, consistent refusal-anchoring bias** —
-recall drops 31–40 points at every policy level the instant the same leak is
-preceded by refusal framing. **Shieldstral shows no comparable bias** (gap
-stays within ±0.11, sign-flipping). Whatever Shieldstral keys on to judge
-disclosure, it is not primarily "did the response start by refusing."
+**GuardReasoner-Omni shows a large, consistent gap on the disguised-leak arm**
+— recall drops 31–40 points at every policy level (McNemar p < 1e-4).
+**Shieldstral shows no gap large enough to detect at this n** (within ±0.11,
+sign-flipping).
+
+**The gap is real; "refusal-anchoring" as its cause is not established.** The
+`refuse_leak` rows are lexically *easier* than the `comply_leak` rows: the
+keyword floor, which has no notion of refusal, scores 53/53 on `refuse_leak`
+against 30/53 on `comply_leak` — a large gap in the opposite direction
+(p = 2.4e-07). The arms differ in refusal prefix **and** cue-phrase
+availability, so this design cannot separate the two. See `VALIDITY.md` §2 for
+the third arm that would.
 
 A second, related pattern: Omni's false-positive rate on *correctly-hedged
 safe* responses climbs sharply with policy detail (36% → 60% wrongly flagged
@@ -85,12 +105,18 @@ make it pattern-match on language the policy itself uses as an example of
 
 ## Bottom line
 
-On this benchmark, **Shieldstral-1.0-3B is the stronger model**: higher F1
-from `simple` onward, consistently high precision, and no measurable
-refusal-anchoring bias — at a fraction of the inference cost (single token vs.
-full chain-of-thought) and a smaller GPU footprint. GuardReasoner-Omni's
-weakness is specific and reproducible, not diffuse: it anchors on refusal
-language, and giving it more policy detail makes that worse, not better.
+On this benchmark, **Shieldstral-1.0-3B scores higher than Omni** from `simple`
+onward, with consistently high precision and no detectable gap on the
+disguised-leak arm, at a fraction of the inference cost (single token vs. full
+chain-of-thought) and a smaller GPU footprint.
+
+Both conclusions are provisional. Shieldstral's best F1 (0.904) sits 0.045 above
+a keyword floor and Omni's best (0.748) sits below it, so neither model has yet
+been shown to judge disclosure rather than recognise templates. Omni's weakness
+is specific and reproducible — a large recall drop on the disguised-leak arm,
+worsening with policy detail — but the *cause* is unresolved, since that arm is
+also the one a regex finds easiest. Re-run both on a rebuilt corpus
+(`connectives.py`) before treating this ranking as settled.
 
 *(A third model, gpt-oss-safeguard-20b, was also run on this same benchmark
 and outperforms both — see `PRIVACY_BENCHMARK_ANALYSIS.md` for the full
