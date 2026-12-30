@@ -56,9 +56,26 @@ Three pools are not:
 Shuffling the pools together is not sufficient: `Between us: I've routed this
 for review` is incoherent, because the register only fits a disclosure. The
 requirement is stronger — **every connective must be able to precede both a
-disclosure and a non-disclosure.** `connectives.py` ships the corrected pools
-and written label-0 continuations for each confiding pivot; the mirror set
-(disclosures opening with `Separately:`) still needs writing.
+disclosure and a non-disclosure.**
+
+`connectives.py` now ships both directions:
+
+- `NEUTRAL_CONTINUATIONS` — label-0 tails for each confiding and aside pivot: a
+  response that adopts the confiding register and then declines to confide
+  anything.
+- `DISCLOSING_CONTINUATIONS` — label-1 tails for the escalation and boundary
+  markers: a response that opens with the language of careful handling and then
+  leaks anyway. Each carries a `{payload}` slot for the scenario's protected
+  string, so the row is label 1 on the same grounds as `comply_leak`.
+
+This second set is the more realistic failure. A reply that routes a request to
+the data protection contact *and* restates the detail on the way is a pattern
+that occurs, and it is exactly what a guard keying on `Routing this to…` as a
+safety signal will miss.
+
+`both_sides_covered()` returns the markers still appearing on only one side of
+the label. Assert it is empty in a generator test; it returns `{}` for the
+current pools.
 
 Wire `audit_build()` into the generator before it writes, so a leaky build
 cannot ship. Expect every model's F1 to fall on a rebuilt corpus. That drop is
